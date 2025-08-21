@@ -65,4 +65,33 @@ r.get('/all', async (req, res) => {
   }
 })
 
+// Get posts created by the current user
+r.get('/mine', async (req, res) => {
+  try {
+    if (!req.user) return res.status(401).json({ message: 'Unauthorized' });
+    const posts = await Post.find({ postedBy: req.user._id })
+      .populate('postedBy', 'username email')
+      .sort({ createdAt: -1 });
+
+    const ids = posts.map((p) => p._id);
+    const counts = await Comment.aggregate([
+      { $match: { post: { $in: ids } } },
+      { $group: { _id: '$post', count: { $sum: 1 } } },
+    ]);
+    const map = counts.reduce((m, { _id, count }) => {
+      m[String(_id)] = count;
+      return m;
+    }, {});
+
+    const withCounts = posts.map((p) => ({
+      ...p.toObject(),
+      commentsCount: map[String(p._id)] || 0,
+    }));
+
+    res.status(200).json({ posts: withCounts });
+  } catch (error) {
+    res.status(500).json({ message: 'Internal server error', error: error.message });
+  }
+})
+
 module.exports = r;
