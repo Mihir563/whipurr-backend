@@ -40,4 +40,32 @@ r.post("/comment/:id", auth, async (req, res) => {
   }
 });
 
+
+// Update a post
+r.patch("/:id", auth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, content, mood, isAnonymous } = req.body;
+
+    // Check if at least one field is provided
+    if (!title && !content && !mood && typeof isAnonymous === "undefined") {
+      return res.status(400).json({ error: "At least one field is required" });
+    }
+
+    const updatedPost = await Post.findByIdAndUpdate(id, {
+      title: title || undefined,
+      content: content || undefined,
+      mood: mood || undefined,
+      isAnonymous: typeof isAnonymous === "boolean" ? isAnonymous : undefined,
+    }, { new: true });
+
+    if (!updatedPost) return res.status(404).json({ error: "Post not found" });
+
+    res.status(200).json({ message: "Post updated successfully", post: updatedPost });
+  } catch (error) {
+    console.error("Error updating post:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 module.exports = r;
