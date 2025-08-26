@@ -3,7 +3,7 @@ const Comment = require('../models/Comment');
 
 async function createPost(req, res) {
   try {
-    const { title, content, mood, isAnonymous } = req.body;
+    const { title, content, mood, isAnonymous, imageUrl, imagePath } = req.body;
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
     if (!title || !content) return res.status(400).json({ error: 'Title and content are required' });
 
@@ -12,6 +12,8 @@ async function createPost(req, res) {
       content,
       mood: mood || 'neutral',
       isAnonymous: typeof isAnonymous === 'boolean' ? isAnonymous : true,
+      imageUrl: typeof imageUrl === 'string' ? imageUrl : (imageUrl === null ? null : undefined),
+      imagePath: typeof imagePath === 'string' ? imagePath : (imagePath === null ? null : undefined),
       postedBy: req.user._id,
     });
 
@@ -79,20 +81,24 @@ async function addCommentToPost(req, res) {
 async function updatePost(req, res) {
   try {
     const { id } = req.params;
-    const { title, content, mood, isAnonymous } = req.body;
-    if (!title && !content && !mood && typeof isAnonymous === 'undefined') {
+    const { title, content, mood, isAnonymous, imageUrl, imagePath } = req.body;
+    if (!title && !content && !mood && typeof isAnonymous === 'undefined' && typeof imageUrl === 'undefined' && typeof imagePath === 'undefined') {
       return res.status(400).json({ error: 'At least one field is required' });
     }
-    const updatedPost = await Post.findByIdAndUpdate(
-      id,
-      {
-        title: title || undefined,
-        content: content || undefined,
-        mood: mood || undefined,
-        isAnonymous: typeof isAnonymous === 'boolean' ? isAnonymous : undefined,
-      },
-      { new: true }
-    );
+    const update = {
+      title: title || undefined,
+      content: content || undefined,
+      mood: mood || undefined,
+      isAnonymous: typeof isAnonymous === 'boolean' ? isAnonymous : undefined,
+    };
+    // Allow setting or clearing images explicitly
+    if (Object.prototype.hasOwnProperty.call(req.body, 'imageUrl')) {
+      update.imageUrl = imageUrl;
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body, 'imagePath')) {
+      update.imagePath = imagePath;
+    }
+    const updatedPost = await Post.findByIdAndUpdate(id, update, { new: true });
     if (!updatedPost) return res.status(404).json({ error: 'Post not found' });
     res.status(200).json({ message: 'Post updated successfully', post: updatedPost });
   } catch (error) {

@@ -8,6 +8,8 @@ const postSchema = new mongoose.Schema({
     enum: ['happy','sad','angry','excited','anxious','calm','thoughtful','confused','motivated','neutral'],
     default: 'neutral'
   },
+  imageUrl: { type: String, default: null },
+  imagePath: { type: String, default: null },
   isAnonymous: { type: Boolean, default: true },
   postedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   reactions: { type: Map, of: Number, default: {} },

@@ -88,7 +88,12 @@ r.get('/mine', async (req, res) => {
       commentsCount: map[String(p._id)] || 0,
     }));
 
-    res.status(200).json({ posts: withCounts });
+    const withAnon = withCounts.map((p) => ({
+      ...p,
+      postedBy: p.postedBy.isAnonymous ? { username: "Anonymous" } : p.postedBy,
+    }));
+
+    res.status(200).json({ posts: withAnon });
   } catch (error) {
     res.status(500).json({ message: 'Internal server error', error: error.message });
   }

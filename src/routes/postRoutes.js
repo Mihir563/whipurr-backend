@@ -6,7 +6,7 @@ const router = express.Router();
 
 // Posts collection
 router.post('/create', auth, post.createPost);
-router.get('/all', auth, post.getAllPosts);
+router.get('/all', post.getAllPosts);
 router.get('/mine', auth, post.getMyPosts);
 router.patch('/:id', auth, post.updatePost);
 
