@@ -111,30 +111,73 @@ async function reactEmojiComment(req, res) {
 async function getCommentsByPost(req, res) {
   try {
     const { postId } = req.params;
-    const all = await Comment.find({ post: postId }).sort({ createdAt: 1 }).populate('postedBy', 'username email');
+
+    const all = await Comment.find({ post: postId })
+      .sort({ createdAt: 1 })
+      .populate('postedBy', 'username email');
 
     const byId = new Map();
     const children = new Map();
-    all.forEach((c) => { byId.set(String(c._id), c.toObject()); children.set(String(c._id), []); });
-    const roots = [];
-    all.forEach((c) => { if (c.parentComment) { const pid = String(c.parentComment); if (!children.has(pid)) children.set(pid, []); children.get(pid).push(byId.get(String(c._id))); } else { roots.push(byId.get(String(c._id))); } });
-    roots.forEach((r) => { r.replies = children.get(String(r._id)) || []; });
 
-    const summarize = (m) => { const vals = m instanceof Map ? Array.from(m.values()) : Object.values(m || {}); return vals.reduce((acc, e) => { acc[e] = (acc[e] || 0) + 1; return acc; }, {}); };
-    const withCounts = (list, userId) => list.map((c) => ({
-      ...c,
-      reactionSummary: summarize(c.userReactions),
-      likesCount: summarize(c.userReactions)['👍'] || 0,
-      dislikesCount: summarize(c.userReactions)['👎'] || 0,
-      currentUserReaction: (c.userReactions && c.userReactions.get ? c.userReactions.get(String(userId)) : (c.userReactions ? c.userReactions[String(userId)] : null)) || null,
-      replies: (c.replies || []).map((rc) => ({
-        ...rc,
-        reactionSummary: summarize(rc.userReactions),
-        likesCount: summarize(rc.userReactions)['👍'] || 0,
-        dislikesCount: summarize(rc.userReactions)['👎'] || 0,
-        currentUserReaction: (rc.userReactions && rc.userReactions.get ? rc.userReactions.get(String(userId)) : (rc.userReactions ? rc.userReactions[String(userId)] : null)) || null,
-      })),
-    }));
+    all.forEach((c) => {
+      const commentObj = c.toObject();
+
+      if (commentObj.isAnonymous) {
+        commentObj.postedBy = null;
+      }
+
+      byId.set(String(c._id), commentObj);
+      children.set(String(c._id), []);
+    });
+
+    const roots = [];
+    all.forEach((c) => {
+      if (c.parentComment) {
+        const pid = String(c.parentComment);
+        if (!children.has(pid)) children.set(pid, []);
+        children.get(pid).push(byId.get(String(c._id)));
+      } else {
+        roots.push(byId.get(String(c._id)));
+      }
+    });
+
+    roots.forEach((r) => {
+      r.replies = children.get(String(r._id)) || [];
+    });
+
+    const summarize = (m) => {
+      const vals = m instanceof Map ? Array.from(m.values()) : Object.values(m || {});
+      return vals.reduce((acc, e) => {
+        acc[e] = (acc[e] || 0) + 1;
+        return acc;
+      }, {});
+    };
+
+    const withCounts = (list, userId) =>
+      list.map((c) => ({
+        ...c,
+        reactionSummary: summarize(c.userReactions),
+        likesCount: summarize(c.userReactions)['👍'] || 0,
+        dislikesCount: summarize(c.userReactions)['👎'] || 0,
+        currentUserReaction:
+          (c.userReactions && c.userReactions.get
+            ? c.userReactions.get(String(userId))
+            : c.userReactions
+              ? c.userReactions[String(userId)]
+              : null) || null,
+        replies: (c.replies || []).map((rc) => ({
+          ...rc,
+          reactionSummary: summarize(rc.userReactions),
+          likesCount: summarize(rc.userReactions)['👍'] || 0,
+          dislikesCount: summarize(rc.userReactions)['👎'] || 0,
+          currentUserReaction:
+            (rc.userReactions && rc.userReactions.get
+              ? rc.userReactions.get(String(userId))
+              : rc.userReactions
+                ? rc.userReactions[String(userId)]
+                : null) || null,
+        })),
+      }));
 
     res.status(200).json({ comments: withCounts(roots, req.user._id) });
   } catch (error) {

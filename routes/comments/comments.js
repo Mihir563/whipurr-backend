@@ -172,7 +172,7 @@ r.get('/by-post/:postId', auth, async (req, res) => {
     roots.forEach((r) => {
       r.replies = children.get(String(r._id)) || [];
     });
-
+    
     // counts
     const summarize = (m) => {
       const vals = m instanceof Map ? Array.from(m.values()) : Object.values(m || {});

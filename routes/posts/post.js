@@ -13,7 +13,7 @@ r.get("/:id", auth, async (req, res) => {
       .sort({ createdAt: 1 })
       .populate("postedBy", "username email");
     // Return post object with comments array to keep frontend stable
-    res.status(200).json({ ...post.toObject(), comments });
+    res.status(200).json({message: "Post Fetched Successfullyj ", ...post.toObject(), comments });
   } catch (error) {
     console.error("Error fetching post:", error);
     res.status(500).json({ error: "Internal server error" });
